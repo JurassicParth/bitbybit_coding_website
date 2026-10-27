@@ -1,4 +1,3 @@
-cat > postcss.config.mjs << "EOF";
 const config = {
   plugins: {
     "@tailwindcss/postcss": {},
@@ -6,4 +5,3 @@ const config = {
 };
 
 export default config;
-EOF;
