@@ -1,5 +1,3 @@
-
-cat > app/page.tsx <<'EOF'
 const learningPaths = [
   {
     number: "01",
@@ -254,4 +252,3 @@ export default function HomePage() {
     </main>
   );
 }
-EOF
