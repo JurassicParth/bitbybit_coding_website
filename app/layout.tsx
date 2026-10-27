@@ -1,5 +1,3 @@
-
-cat > app/layout.tsx <<'EOF'
 import type { Metadata } from "next";
 import "./globals.css";
 import { EOF } from "dns/promises";
