@@ -1,3 +1,4 @@
+import Link from "next/link";
 const learningPaths = [
   {
     number: "01",
@@ -45,7 +46,7 @@ export default function HomePage() {
     <main className="min-h-screen overflow-hidden">
       <header className="border-b border-slate-200 bg-white">
         <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-8">
-          <a href="/" className="flex items-center gap-3" aria-label="BitByBit Coding home">
+          <Link href="/" className="flex items-center gap-3" aria-label="BitByBit Coding home">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-lg font-black text-white">
               B
             </span>
@@ -57,7 +58,7 @@ export default function HomePage() {
                 CODING
               </span>
             </span>
-          </a>
+          </Link>
 
           <div className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
             <a href="#paths" className="transition hover:text-indigo-600">Learning paths</a>
@@ -137,10 +138,10 @@ export default function HomePage() {
               <div className="mt-6 rounded-2xl bg-slate-950 p-5 font-mono text-sm leading-7 text-slate-300">
                 <p><span className="text-fuchsia-400">const</span> <span className="text-sky-300">future</span> = {"{"}</p>
                 <p className="pl-5">curiosity: <span className="text-emerald-300">true</span>,</p>
-                <p className="pl-5">practice: <span className="text-emerald-300">"every day"</span>,</p>
-                <p className="pl-5">growth: <span className="text-amber-300">"bit by bit"</span></p>
+                <p className="pl-5">practice: <span className="text-emerald-300">&quot;every day&quot;</span>,</p>
+                <p className="pl-5">growth: <span className="text-amber-300">&quot;bit by bit&quot;</span></p>
                 <p>{"}"}</p>
-                <p className="mt-3 text-slate-500">// Small steps. Real progress.</p>
+                <p className="mt-3 text-slate-500">{/* Small steps. Real progress. */}</p>
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-4">
