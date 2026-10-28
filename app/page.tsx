@@ -141,7 +141,7 @@ export default function HomePage() {
                 <p className="pl-5">practice: <span className="text-emerald-300">&quot;every day&quot;</span>,</p>
                 <p className="pl-5">growth: <span className="text-amber-300">&quot;bit by bit&quot;</span></p>
                 <p>{"}"}</p>
-                <p className="mt-3 text-slate-500">{/* Small steps. Real progress. */}</p>
+                <p className="mt-3 text-slate-500"> Small steps. Real progress. </p>
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-4">
