@@ -1,255 +1,330 @@
+
 import Link from "next/link";
-const learningPaths = [
-  {
-    number: "01",
-    title: "Programming Fundamentals",
-    description:
-      "Build a strong foundation in logic, problem-solving, and writing your first programs.",
-    tags: ["Beginner friendly", "Core concepts"],
-  },
-  {
-    number: "02",
-    title: "Web Development",
-    description:
-      "Learn how websites work and progress from HTML and CSS to interactive applications.",
-    tags: ["HTML & CSS", "JavaScript"],
-  },
-  {
-    number: "03",
-    title: "Projects & Challenges",
-    description:
-      "Turn concepts into practical projects, solve coding challenges, and grow your confidence.",
-    tags: ["Hands-on practice", "Build a portfolio"],
-  },
-];
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import SignOutButton from "@/components/auth/sign-out-button";
 
-const steps = [
-  {
-    number: "01",
-    title: "Learn",
-    description: "Understand concepts through structured, bite-sized lessons.",
-  },
-  {
-    number: "02",
-    title: "Practise",
-    description: "Apply what you learn with exercises and coding challenges.",
-  },
-  {
-    number: "03",
-    title: "Build",
-    description: "Create projects that turn knowledge into real skills.",
-  },
-];
+interface Enrolment {
+  id: string;
+  course_id: string;
+  status: "active" | "completed" | "withdrawn";
+  enrolled_at: string;
+}
 
-export default function HomePage() {
-  return (
-    <main className="min-h-screen overflow-hidden">
-      <header className="border-b border-slate-200 bg-white">
-        <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-8">
-          <Link href="/" className="flex items-center gap-3" aria-label="BitByBit Coding home">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-lg font-black text-white">
-              B
-            </span>
-            <span>
-              <span className="block text-lg font-extrabold tracking-tight text-slate-900">
-                BitByBit
-              </span>
-              <span className="block text-xs font-medium tracking-widest text-slate-500">
-                CODING
-              </span>
-            </span>
-          </Link>
+interface Course {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  level: "beginner" | "intermediate" | "advanced";
+  status: "draft" | "published" | "archived";
+  tutor_id: string | null;
+}
 
-          <div className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
-            <a href="#paths" className="transition hover:text-indigo-600">Learning paths</a>
-            <a href="#approach" className="transition hover:text-indigo-600">Our approach</a>
-            <a href="#about" className="transition hover:text-indigo-600">About</a>
-          </div>
+interface ClassSession {
+  id: string;
+  course_id: string;
+  title: string;
+  description: string | null;
+  starts_at: string;
+  ends_at: string;
+  meeting_url: string | null;
+  status: "scheduled" | "cancelled" | "completed";
+}
 
-          <a
-            href="#paths"
-            className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+function formatDate(date: string) {
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(date));
+}
+
+function formatLevel(level: Course["level"]) {
+  return level.charAt(0).toUpperCase() + level.slice(1);
+}
+
+export default async function StudentDashboardPage() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    redirect("/sign-in");
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("full_name, role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <section className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          <h1 className="text-xl font-bold text-slate-900">
+            We couldn&apos;t load your profile
+          </h1>
+          <p className="mt-3 text-sm text-slate-600">
+            Your account may have been created without a profile. Please
+            contact support before continuing.
+          </p>
+          <Link
+            href="/"
+            className="mt-5 inline-block font-semibold text-indigo-600 hover:text-indigo-700"
           >
-            Explore learning
-          </a>
-        </nav>
+            Return home
+          </Link>
+        </section>
+      </main>
+    );
+  }
+
+  if (profile.role !== "student") {
+    redirect("/sign-in");
+  }
+
+  const { data: enrolmentData, error: enrolmentError } = await supabase
+    .from("enrolments")
+    .select("id, course_id, status, enrolled_at")
+    .eq("student_id", user.id)
+    .eq("status", "active")
+    .order("enrolled_at", { ascending: false });
+
+  const enrolments = (enrolmentData ?? []) as Enrolment[];
+  let courses: Course[] = [];
+  let sessions: ClassSession[] = [];
+  let courseLoadError = false;
+  let sessionLoadError = false;
+
+  if (enrolmentError) {
+    courseLoadError = true;
+  } else if (enrolments.length > 0) {
+    const courseIds = [...new Set(enrolments.map((item) => item.course_id))];
+
+    const { data: courseData, error: coursesError } = await supabase
+      .from("courses")
+      .select("id, title, slug, description, level, status, tutor_id")
+      .in("id", courseIds);
+
+    if (coursesError) {
+      courseLoadError = true;
+    } else {
+      courses = (courseData ?? []) as Course[];
+    }
+
+    const { data: sessionData, error: sessionsError } = await supabase
+      .from("class_sessions")
+      .select(
+        "id, course_id, title, description, starts_at, ends_at, meeting_url, status",
+      )
+      .in("course_id", courseIds)
+      .eq("status", "scheduled")
+      .gte("starts_at", new Date().toISOString())
+      .order("starts_at", { ascending: true })
+      .limit(10);
+
+    if (sessionsError) {
+      sessionLoadError = true;
+    } else {
+      sessions = (sessionData ?? []) as ClassSession[];
+    }
+  }
+
+  const displayName = profile.full_name?.trim() || user.email || "Student";
+  const coursesById = new Map(courses.map((course) => [course.id, course]));
+
+  return (
+    <main className="min-h-screen bg-slate-50">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
+          <Link href="/" className="text-lg font-bold text-indigo-700">
+            BitByBit Coding
+          </Link>
+          <SignOutButton />
+        </div>
       </header>
 
-      <section className="relative">
-        <div className="absolute inset-0 -z-10 bg-gradient-to-br from-indigo-50 via-white to-sky-50" />
-        <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 py-20 md:py-28 lg:grid-cols-2 lg:px-8">
-          <div>
-            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 shadow-sm">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              Your coding journey starts here
+      <div className="mx-auto max-w-6xl px-5 py-10 sm:py-12">
+        <section className="rounded-2xl bg-indigo-700 px-7 py-10 text-white sm:px-10">
+          <p className="text-sm font-medium text-indigo-100">
+            STUDENT DASHBOARD
+          </p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+            Welcome, {displayName}!
+          </h1>
+          <p className="mt-3 max-w-2xl text-indigo-100">
+            Keep learning, prepare for your next live class, and build your
+            coding skills one step at a time.
+          </p>
+        </section>
+
+        <section className="mt-10">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">My courses</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Courses you are currently enrolled in.
+              </p>
             </div>
-
-            <h1 className="max-w-2xl text-5xl font-black leading-[1.08] tracking-tight text-slate-950 sm:text-6xl lg:text-7xl">
-              Learn to code,
-              <span className="block text-indigo-600">one bit at a time.</span>
-            </h1>
-
-            <p className="mt-7 max-w-xl text-lg leading-8 text-slate-600">
-              Turn curiosity into capability. Learn programming step by step,
-              practise with purpose, and build projects you can be proud of.
-            </p>
-
-            <div className="mt-9 flex flex-wrap gap-4">
-              <a
-                href="#paths"
-                className="rounded-xl bg-indigo-600 px-6 py-4 font-semibold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-0.5 hover:bg-indigo-700"
-              >
-                Start exploring <span aria-hidden="true">→</span>
-              </a>
-              <a
-                href="#approach"
-                className="rounded-xl border border-slate-300 bg-white px-6 py-4 font-semibold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700"
-              >
-                How it works
-              </a>
-            </div>
-
-            <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-sm text-slate-600">
-              <span>✓ Learn at your pace</span>
-              <span>✓ Practise by doing</span>
-              <span>✓ Grow bit by bit</span>
-            </div>
-          </div>
-
-          <div className="relative mx-auto w-full max-w-lg">
-            <div className="absolute -inset-5 rounded-[2.5rem] bg-indigo-200/40 blur-2xl" />
-            <div className="relative rounded-[2rem] border border-white bg-white p-5 shadow-2xl shadow-indigo-100 sm:p-7">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-5">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">
-                    Your workspace
-                  </p>
-                  <h2 className="mt-2 text-xl font-bold text-slate-900">
-                    Hello, future developer.
-                  </h2>
-                </div>
-                <div className="flex gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                </div>
-              </div>
-
-              <div className="mt-6 rounded-2xl bg-slate-950 p-5 font-mono text-sm leading-7 text-slate-300">
-                <p><span className="text-fuchsia-400">const</span> <span className="text-sky-300">future</span> = {"{"}</p>
-                <p className="pl-5">curiosity: <span className="text-emerald-300">true</span>,</p>
-                <p className="pl-5">practice: <span className="text-emerald-300">&quot;every day&quot;</span>,</p>
-                <p className="pl-5">growth: <span className="text-amber-300">&quot;bit by bit&quot;</span></p>
-                <p>{"}"}</p>
-                <p className="mt-3 text-slate-500"> Small steps. Real progress. </p>
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 gap-4">
-                <div className="rounded-2xl bg-indigo-50 p-4">
-                  <p className="text-sm text-indigo-700">Keep learning</p>
-                  <p className="mt-1 text-xl font-bold text-indigo-950">Every day</p>
-                </div>
-                <div className="rounded-2xl bg-emerald-50 p-4">
-                  <p className="text-sm text-emerald-700">Keep building</p>
-                  <p className="mt-1 text-xl font-bold text-emerald-950">Project by project</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="paths" className="bg-white py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-indigo-600">
-              Find your starting point
-            </p>
-            <h2 className="mt-4 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
-              A path for every next step.
-            </h2>
-            <p className="mt-4 text-lg leading-8 text-slate-600">
-              Develop your skills in a clear progression, from understanding the
-              fundamentals to putting your knowledge into practice.
+            <p className="text-sm font-medium text-slate-500">
+              {courseLoadError ? "Unable to load courses" : `${courses.length} ${courses.length === 1 ? "course" : "courses"}`}
             </p>
           </div>
 
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {learningPaths.map((path) => (
-              <article
-                key={path.number}
-                className="group rounded-3xl border border-slate-200 bg-white p-7 transition duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-100/60"
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 font-mono font-bold text-indigo-700 transition group-hover:bg-indigo-600 group-hover:text-white">
-                  {path.number}
-                </div>
-                <h3 className="mt-6 text-xl font-bold text-slate-950">{path.title}</h3>
-                <p className="mt-3 min-h-20 leading-7 text-slate-600">{path.description}</p>
-                <div className="mt-6 flex flex-wrap gap-2">
-                  {path.tags.map((tag) => (
-                    <span key={tag} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
-                      {tag}
+          {courseLoadError ? (
+            <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+              We couldn&apos;t load your courses. Please refresh the page or try
+              again later.
+            </div>
+          ) : courses.length === 0 ? (
+            <div className="mt-5 rounded-xl border border-slate-200 bg-white p-8 text-center">
+              <h3 className="text-lg font-semibold text-slate-900">
+                No enrolled courses yet
+              </h3>
+              <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">
+                Once an administrator or authorised tutor enrols you in a
+                course, it will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {courses.map((course) => (
+                <article
+                  key={course.id}
+                  className="flex flex-col rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+                      {formatLevel(course.level)}
                     </span>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+                    <span className="text-xs font-medium text-emerald-700">
+                      Enrolled
+                    </span>
+                  </div>
+                  <h3 className="mt-4 text-lg font-bold text-slate-900">
+                    {course.title}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">
+                    {course.description || "Your learning journey starts here."}
+                  </p>
+                  <p className="mt-5 border-t border-slate-100 pt-4 text-xs text-slate-500">
+                    Course ID: {course.slug}
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
 
-      <section id="approach" className="bg-slate-950 py-20 text-white sm:py-24">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-indigo-300">
-              The BitByBit approach
-            </p>
-            <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
-              Progress is built, not rushed.
-            </h2>
-            <p className="mt-4 text-lg leading-8 text-slate-300">
-              Programming becomes easier when you break big ideas into smaller,
-              manageable steps and keep putting them into practice.
-            </p>
-          </div>
-
-          <div className="mt-12 grid gap-8 md:grid-cols-3">
-            {steps.map((step) => (
-              <div key={step.number} className="border-t border-slate-700 pt-6">
-                <p className="font-mono text-sm font-bold text-indigo-300">{step.number}</p>
-                <h3 className="mt-4 text-2xl font-bold">{step.title}</h3>
-                <p className="mt-3 leading-7 text-slate-300">{step.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="about" className="bg-indigo-50 py-16">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-6 md:flex-row md:items-center lg:px-8">
+        <section className="mt-10">
           <div>
-            <h2 className="text-2xl font-black tracking-tight text-slate-950">
-              Ready to take your next step?
+            <h2 className="text-2xl font-bold text-slate-900">
+              Upcoming live classes
             </h2>
-            <p className="mt-2 text-slate-600">
-              Start with the basics. Keep practising. Build something meaningful.
+            <p className="mt-1 text-sm text-slate-600">
+              Your next scheduled sessions, shown in Indian Standard Time.
             </p>
           </div>
-          <a
-            href="#paths"
-            className="inline-flex shrink-0 items-center rounded-xl bg-indigo-600 px-6 py-4 font-semibold text-white transition hover:bg-indigo-700"
-          >
-            Explore learning paths <span className="ml-2" aria-hidden="true">→</span>
-          </a>
-        </div>
-      </section>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between lg:px-8">
-          <p>© {new Date().getFullYear()} BitByBit Coding. Learn, practise, build.</p>
-          <p>Made for curious minds and future developers.</p>
-        </div>
-      </footer>
+          {sessionLoadError ? (
+            <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+              We couldn&apos;t load your upcoming classes. Please try again
+              later.
+            </div>
+          ) : sessions.length === 0 ? (
+            <div className="mt-5 rounded-xl border border-slate-200 bg-white p-8">
+              <h3 className="font-semibold text-slate-900">
+                No upcoming classes
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                Scheduled live classes for your enrolled courses will appear
+                here.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-5 space-y-4">
+              {sessions.map((session) => {
+                const course = coursesById.get(session.course_id);
+
+                return (
+                  <article
+                    key={session.id}
+                    className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-indigo-700">
+                        {course?.title || "Your course"}
+                      </p>
+                      <h3 className="mt-1 text-lg font-bold text-slate-900">
+                        {session.title}
+                      </h3>
+                      {session.description && (
+                        <p className="mt-1 text-sm text-slate-600">
+                          {session.description}
+                        </p>
+                      )}
+                      <p className="mt-2 text-sm text-slate-600">
+                        Starts: {formatDate(session.starts_at)}
+                      </p>
+                      <p className="mt-1 text-sm text-slate-600">
+                        Ends: {formatDate(session.ends_at)}
+                      </p>
+                    </div>
+
+                    {session.meeting_url ? (
+                      <a
+                        href={session.meeting_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex shrink-0 items-center justify-center rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800"
+                      >
+                        Join class
+                      </a>
+                    ) : (
+                      <span className="shrink-0 text-sm text-slate-500">
+                        Meeting link to be announced
+                      </span>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="mt-10 grid gap-5 md:grid-cols-2">
+          <article className="rounded-xl border border-slate-200 bg-white p-6">
+            <h2 className="text-lg font-semibold text-slate-900">
+              Learning progress
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Lesson completion and progress tracking will be added when the
+              lesson system is implemented.
+            </p>
+            <span className="mt-4 inline-block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Coming soon
+            </span>
+          </article>
+
+          <article className="rounded-xl border border-slate-200 bg-white p-6">
+            <h2 className="text-lg font-semibold text-slate-900">
+              Practice and projects
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Coding exercises and projects will be available in a future
+              update.
+            </p>
+            <span className="mt-4 inline-block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              Coming soon
+            </span>
+          </article>
+        </section>
+      </div>
     </main>
   );
 }
