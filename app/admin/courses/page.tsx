@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createCourse } from "./actions";
+import { assignTutor, createCourse } from "./actions";
 
 interface Course {
     id: string;
@@ -11,7 +11,13 @@ interface Course {
     description: string | null;
     level: "beginner" | "intermediate" | "advanced";
     status: "draft" | "published" | "archived";
+    tutor_id: string | null;
     created_at: string;
+}
+
+interface Tutor {
+    id: string;
+    full_name: string | null;
 }
 
 type PageProps = {
