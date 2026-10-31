@@ -127,34 +127,12 @@ export default async function AdminCoursesPage({ searchParams }: PageProps) {
                             >
                                 Course title
                             </label>
-                            <input
-                                id="title"
-                                name="title"
-                                required
-                                minLength={3}
-                                maxLength={120}
-                                placeholder="e.g. Python Programming Fundamentals"
-                                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
-                            />
+                            <input id="title" name="title" required minLength={3} maxLength={120} placeholder="e.g. Python Programming Fundamentals" className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100" />
                         </div>
 
                         <div>
-                            <label
-                                htmlFor="slug"
-                                className="mb-2 block text-sm font-medium text-slate-700"
-                            >
-                                Course slug
-                            </label>
-                            <input
-                                id="slug"
-                                name="slug"
-                                required
-                                minLength={3}
-                                maxLength={120}
-                                pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                                placeholder="e.g. python-programming-fundamentals"
-                                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
-                            />
+                            <label htmlFor="slug" className="mb-2 block text-sm font-medium text-slate-700"> Course slug </label>
+                            <input id="slug" name="slug" required minLength={3} maxLength={120} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="e.g. python-programming-fundamentals" className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100" />
                             <p className="mt-1 text-xs text-slate-500">
                                 Use lowercase letters, numbers, and hyphens. Each slug must be
                                 unique.
@@ -162,36 +140,14 @@ export default async function AdminCoursesPage({ searchParams }: PageProps) {
                         </div>
 
                         <div>
-                            <label
-                                htmlFor="description"
-                                className="mb-2 block text-sm font-medium text-slate-700"
-                            >
-                                Description
-                            </label>
-                            <textarea
-                                id="description"
-                                name="description"
-                                maxLength={3000}
-                                rows={4}
-                                placeholder="What will students learn?"
-                                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
-                            />
+                            <label htmlFor="description" className="mb-2 block text-sm font-medium text-slate-700"> Description </label>
+                            <textarea id="description" name="description" maxLength={3000} rows={4} placeholder="What will students learn?" className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100" />
                         </div>
 
                         <div className="grid gap-5 sm:grid-cols-2">
                             <div>
-                                <label
-                                    htmlFor="level"
-                                    className="mb-2 block text-sm font-medium text-slate-700"
-                                >
-                                    Difficulty level
-                                </label>
-                                <select
-                                    id="level"
-                                    name="level"
-                                    defaultValue="beginner"
-                                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900"
-                                >
+                                <label htmlFor="level" className="mb-2 block text-sm font-medium text-slate-700"> Difficulty level </label>
+                                <select id="level" name="level" defaultValue="beginner" className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900">
                                     <option value="beginner">Beginner</option>
                                     <option value="intermediate">Intermediate</option>
                                     <option value="advanced">Advanced</option>
@@ -199,28 +155,15 @@ export default async function AdminCoursesPage({ searchParams }: PageProps) {
                             </div>
 
                             <div>
-                                <label
-                                    htmlFor="status"
-                                    className="mb-2 block text-sm font-medium text-slate-700"
-                                >
-                                    Initial status
-                                </label>
-                                <select
-                                    id="status"
-                                    name="status"
-                                    defaultValue="draft"
-                                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900"
-                                >
+                                <label htmlFor="status" className="mb-2 block text-sm font-medium text-slate-700">Initial status </label>
+                                <select id="status" name="status" defaultValue="draft" className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900">
                                     <option value="draft">Draft</option>
                                     <option value="published">Published</option>
                                 </select>
                             </div>
                         </div>
 
-                        <button
-                            type="submit"
-                            className="rounded-lg bg-indigo-700 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                        >
+                        <button type="submit" className="rounded-lg bg-indigo-700 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
                             Create course
                         </button>
                     </form>
