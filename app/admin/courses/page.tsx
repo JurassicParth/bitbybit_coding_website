@@ -50,12 +50,22 @@ export default async function AdminCoursesPage({
         redirect("/");
     }
 
+
     const { data, error: coursesError } = await supabase
         .from("courses")
-        .select("id, title, slug, description, level, status, created_at")
+        .select("id, title, slug, description, level, status, tutor_id, created_at")
         .order("created_at", { ascending: false });
 
+    const { data: tutorData } = await supabase
+        .from("profiles")
+        .select("id, full_name")
+        .eq("role", "tutor")
+        .order("full_name", { ascending: true });
+
+    const tutors = (tutorData ?? []) as Tutor[];
+
     const courses = (data ?? []) as Course[];
+
     const params = await searchParams;
 
     const messages: Record<string, string> = {
