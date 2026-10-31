@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -27,9 +26,7 @@ type PageProps = {
     }>;
 };
 
-export default async function AdminCoursesPage({
-    searchParams,
-}: PageProps) {
+export default async function AdminCoursesPage({ searchParams }: PageProps) {
     const supabase = await createClient();
 
     const {
@@ -49,7 +46,6 @@ export default async function AdminCoursesPage({
     if (profile?.role !== "admin") {
         redirect("/");
     }
-
 
     const { data, error: coursesError } = await supabase
         .from("courses")
@@ -100,7 +96,8 @@ export default async function AdminCoursesPage({
                     Course management
                 </h1>
                 <p className="mt-2 text-slate-600">
-                    Create courses and control whether they are published or kept as drafts.
+                    Create courses and control whether they are published or kept as
+                    drafts.
                 </p>
 
                 {params.success === "created" && (
@@ -114,14 +111,13 @@ export default async function AdminCoursesPage({
                         role="alert"
                         className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
                     >
-                        {messages[params.error] ?? "Something went wrong. Please try again."}
+                        {messages[params.error] ??
+                            "Something went wrong. Please try again."}
                     </div>
                 )}
 
                 <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                    <h2 className="text-xl font-bold text-slate-900">
-                        Create a course
-                    </h2>
+                    <h2 className="text-xl font-bold text-slate-900">Create a course</h2>
 
                     <form action={createCourse} className="mt-6 space-y-5">
                         <div>
@@ -160,7 +156,8 @@ export default async function AdminCoursesPage({
                                 className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
                             />
                             <p className="mt-1 text-xs text-slate-500">
-                                Use lowercase letters, numbers, and hyphens. Each slug must be unique.
+                                Use lowercase letters, numbers, and hyphens. Each slug must be
+                                unique.
                             </p>
                         </div>
 
@@ -230,9 +227,7 @@ export default async function AdminCoursesPage({
                 </section>
 
                 <section className="mt-10">
-                    <h2 className="text-xl font-bold text-slate-900">
-                        Existing courses
-                    </h2>
+                    <h2 className="text-xl font-bold text-slate-900">Existing courses</h2>
 
                     {coursesError ? (
                         <p className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
